@@ -39,8 +39,22 @@ export function parseMedia(name: string): Media | undefined {
 
 export const mediaKey = (media: Media) => JSON.stringify([media.kind, normalize(media.title), media.year]);
 
+const catalogOrigin = 'https://v3-cinemeta.strem.io';
+const liveOrigin = 'https://cinemeta-live.strem.io';
+
 async function get(url: string): Promise<unknown> {
-  const response = await fetch(url, {signal: AbortSignal.timeout(6000), redirect: 'error'});
+  const options = {signal: AbortSignal.timeout(6000), redirect: 'manual' as const};
+  let response = await fetch(url, options);
+  const original = new URL(url);
+  const live = liveOrigin + original.pathname + original.search;
+  if (
+    original.origin === catalogOrigin &&
+    [301, 302, 307, 308].includes(response.status) &&
+    response.headers.get('location') === live
+  ) {
+    await response.body?.cancel();
+    response = await fetch(live, options);
+  }
   if (!response.ok) throw new Error('Metadata request failed');
   return response.json();
 }
@@ -73,10 +87,10 @@ const preview = z.object({
   entityName: z.string(),
   year: z.coerce.string(),
   title: z.object({title: z.string()}).nullish(),
+  originalTitle: z.object({title: z.string()}).nullish(),
 });
 
-async function filmweb({title, kind, year}: Media, request: typeof get) {
-  if (!/^\d{4}$/.test(year)) return;
+async function filmweb({title, kind, year}: Media, request: typeof get, imdbYear: Promise<string>) {
   const api = 'https://www.filmweb.pl/api/v1/';
   const type = kind === 'series' ? 'serial' : 'film';
   const results = hits.parse(await request(api + 'live/search?query=' + encodeURIComponent(title)));
@@ -86,64 +100,102 @@ async function filmweb({title, kind, year}: Media, request: typeof get) {
       .filter((h) => h.type === type && normalize(h.matchedTitle ?? '') === normalize(title))
       .map((h) => h.id),
   );
-  if (ids.size > 5) return;
+  // Ask for a year only to disambiguate yearless releases.
+  if (!year && ids.size > 1) {
+    year = await imdbYear;
+    if (!year) return;
+  }
+  let incomplete = false;
   let path: string | undefined;
   for (const id of ids) {
-    const item = preview.parse(await request(api + 'film/' + id + '/preview'));
-    if (item.entityName !== type || item.year !== year) continue;
+    let item;
+    try {
+      item = preview.parse(await request(api + 'film/' + id + '/preview'));
+    } catch {
+      incomplete = true;
+      continue;
+    }
+    if (item.entityName !== type || !/^\d{4}$/.test(item.year) || (year && item.year !== year)) continue;
     if (path) return;
-    const slug = encodeURIComponent(item.title?.title || title)
+    const slug = encodeURIComponent(item.title?.title || item.originalTitle?.title || title)
       .replaceAll('%20', '+')
       .replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
-    path = '/' + type + '/' + slug + '-' + year + '-' + id;
+    path = '/' + type + '/' + slug + '-' + item.year + '-' + id;
   }
+  if (incomplete) throw new Error('Filmweb candidate check incomplete');
   return path;
 }
 
-export async function resolveMedia(media: Media, request = get) {
+type LookupUpdate = (partial: Metadata) => void;
+
+export async function resolveMedia(media: Media, request = get, update?: LookupUpdate) {
   const {title, kind} = media;
-  let {year} = media;
+  let year = media.year;
   const result: Metadata = {};
   let failed = false;
-  const api = 'https://v3-cinemeta.strem.io/';
-  try {
-    const catalog = search.parse(
-      await request(api + 'catalog/' + kind + '/top/search=' + encodeURIComponent(title) + '.json'),
-    );
-    const matches = new Map<string, string>();
-    for (const item of catalog.metas) {
-      const start = String(item.releaseInfo || item.year || '').slice(0, 4);
-      if (normalize(item.name) === normalize(title) && (!year || year === start) && /^tt\d+$/.test(item.id))
-        matches.set(item.id, start);
+  async function lookupImdb() {
+    const api = catalogOrigin + '/';
+    try {
+      const catalog = search.parse(
+        await request(api + 'catalog/' + kind + '/top/search=' + encodeURIComponent(title) + '.json'),
+      );
+      const matches = new Map<string, string>();
+      const candidates = new Map<string, string>();
+      for (const item of catalog.metas) {
+        const start = String(item.releaseInfo || item.year || '').slice(0, 4);
+        if ((year && year !== start) || !/^tt\d+$/.test(item.id)) continue;
+        candidates.set(item.id, start);
+        if (normalize(item.name) === normalize(title)) matches.set(item.id, start);
+      }
+      // A translated search result can have the original title on its detail page.
+      const options = matches.size ? matches : candidates;
+      if (options.size === 1) {
+        const [id, start] = Array.from(options)[0];
+        const route = '/meta/' + kind + '/' + id + '.json';
+        const meta = details.parse(await request(catalogOrigin + route)).meta;
+        let alternate: typeof meta | undefined;
+        if (!meta.imdbRating || (!matches.size && normalize(meta.name ?? '') !== normalize(title))) {
+          try {
+            alternate = details.parse(await request(liveOrigin + route)).meta;
+          } catch {
+            failed = true;
+          }
+        }
+        if (!matches.size && ![meta.name, alternate?.name].some((name) => normalize(name ?? '') === normalize(title)))
+          return year;
+        year = year || start;
+        result.score = meta.imdbRating ?? alternate?.imdbRating;
+        result.titlePreview = {
+          id,
+          title: (meta.name || title).slice(0, 200),
+          year: year.slice(0, 4),
+          description: (meta.description || '').trim().slice(0, 500),
+          genres: (meta.genres || []).slice(0, 3).join(' · ').slice(0, 120),
+          runtime: (meta.runtime || '').slice(0, 30),
+        };
+      }
+    } catch {
+      failed = true;
     }
-    if (matches.size === 1) {
-      const [id, start] = Array.from(matches)[0];
-      year = year || start;
-      const meta = details.parse(await request(api + 'meta/' + kind + '/' + id + '.json')).meta;
-      result.score = meta.imdbRating;
-      result.titlePreview = {
-        id,
-        title: (meta.name || title).slice(0, 200),
-        year: year.slice(0, 4),
-        description: (meta.description || '').trim().slice(0, 500),
-        genres: (meta.genres || []).slice(0, 3).join(' · ').slice(0, 120),
-        runtime: (meta.runtime || '').slice(0, 30),
-      };
-    }
-  } catch {
-    failed = true;
+    if (result.titlePreview) update?.({score: result.score, titlePreview: result.titlePreview});
+    return year;
   }
-  try {
-    result.filmweb = await filmweb({...media, year}, request);
-    const id = result.filmweb?.split('-').at(-1);
-    if (id) {
-      const rating = z
-        .object({id: z.number(), count: z.number(), rate: z.number().min(1).max(10).nullish()})
-        .parse(await request('https://www.filmweb.pl/api/v1/film/' + id + '/rating'));
-      if (String(rating.id) === id && rating.count > 0 && rating.rate != null) result.filmwebRating = rating.rate;
+  async function lookupFilmweb(imdbYear: Promise<string>) {
+    try {
+      result.filmweb = await filmweb(media, request, imdbYear);
+      const id = result.filmweb?.split('-').at(-1);
+      if (id) {
+        const rating = z
+          .object({id: z.number(), count: z.number(), rate: z.number().min(1).max(10).nullish()})
+          .parse(await request('https://www.filmweb.pl/api/v1/film/' + id + '/rating'));
+        if (String(rating.id) === id && rating.count > 0 && rating.rate != null) result.filmwebRating = rating.rate;
+      }
+    } catch {
+      failed = true;
     }
-  } catch {
-    failed = true;
+    if (result.filmweb) update?.({filmweb: result.filmweb, filmwebRating: result.filmwebRating});
   }
+  const imdb = lookupImdb();
+  await Promise.all([imdb, lookupFilmweb(imdb)]);
   return {result, failed};
 }

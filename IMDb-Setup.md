@@ -6,7 +6,7 @@ Local modification of [Flood 4.20.1](https://github.com/jesec/flood/tree/ac674b9
 
 With automatic mode enabled, show both IMDb and Filmweb under Settings → User Interface → Torrent Detail Columns. Each score opens its own film or series in a new tab. Click a heading to sort by score. A verified link remains available when the score is missing. Filmweb community averages use its website endpoint, which may change.
 
-Hover over a matched title or tap ⓘ to see a poster, Cinemeta synopsis, year, runtime, genres and ratings when available. Tap the icon again, click outside or use Escape to dismiss. The browser requests the poster from images.metahub.space only when the preview opens. The upgraded cache refetches existing matches once. The older optional Python export still supplies only IMDb numbers and Filmweb paths.
+Hover over a matched title or tap 🎬 to see a poster, Cinemeta synopsis, year, runtime, genres and ratings when available. Tap the icon again, click outside or use Escape to dismiss. The browser requests the poster from images.metahub.space only when the preview opens. IMDb and Filmweb start in parallel. Each score can appear while the other lookup is pending. A yearless title with multiple Filmweb candidates needs a premiere year to break the tie. Older incomplete cache entries refresh once after upgrading. The older optional Python export still supplies only IMDb numbers and Filmweb paths.
 
 ## Automatic mode without cron
 

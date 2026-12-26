@@ -83,7 +83,7 @@ if (file) {
   void refresh();
 }
 
-const cachedEntry = entrySchema.extend({expires: z.number()});
+const cachedEntry = entrySchema.extend({expires: z.number(), checkedBoth: z.boolean().optional()});
 const hour = 3600000;
 
 export class AutomaticRatings {
@@ -158,14 +158,18 @@ export class AutomaticRatings {
             try {
               old = cachedEntry.parse(JSON.parse(await readFile(path, 'utf8')));
               this.cache.set(key, old);
-              if (old.expires > Date.now()) continue;
+              if (old.expires > Date.now() && (old.checkedBoth || (old.score && old.filmwebRating))) continue;
             } catch {
               /* Missing or incomplete entry. */
             }
           }
-          const {result, failed} = await this.resolve(media);
+          const {result, failed} = await this.resolve(media, undefined, (partial) => {
+            const current = this.cache.get(key);
+            this.cache.set(key, {...current, ...partial, expires: 0});
+          });
           const fresh = entrySchema.parse(result);
           const entry = {
+            checkedBoth: true,
             titlePreview: fresh.titlePreview ?? (failed ? old?.titlePreview : undefined),
             filmwebRating:
               fresh.filmwebRating ??

@@ -118,8 +118,6 @@ def filmweb_path(title,year,kind):
     hits = filmweb_api('live/search?query='+quote(title,safe=''))['searchHits']
     candidates = {(h['type'],int(h['id'])) for h in hits[:12]
                   if h.get('type') in types and key(h.get('matchedTitle') or '') == key(title)}
-    if len(candidates)>5:
-        return ''
     matches = set()
     for category,ident in candidates:
         meta = filmweb_api(f'film/{ident}/preview')
@@ -238,7 +236,7 @@ def publish(args):
             if args.filmweb:
                 year, title = rows[-1][:2]
                 try:
-                    path = filmweb_path(title, year, record[2])
+                    path = filmweb_path(record[0], year, record[2])
                     if path:
                         entry['filmweb'] = path
                 except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:

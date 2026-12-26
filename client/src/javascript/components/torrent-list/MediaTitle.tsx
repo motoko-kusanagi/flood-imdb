@@ -104,7 +104,7 @@ const MediaTitle = observer(({torrent}: {torrent: TorrentProperties}) => {
       <button
         type="button"
         aria-expanded={!!position}
-        aria-label={`Info · ${media.title}`}
+        aria-label={`Preview · ${media.title}`}
         style={{
           color: 'inherit',
           cursor: 'pointer',
@@ -124,7 +124,7 @@ const MediaTitle = observer(({torrent}: {torrent: TorrentProperties}) => {
           else show(true);
         }}
       >
-        ⓘ
+        <span aria-hidden="true">🎬</span>
       </button>
       {torrent.name}
       {position &&
