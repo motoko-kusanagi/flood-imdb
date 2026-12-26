@@ -36,6 +36,8 @@ import type {TorrentListColumn} from '@client/constants/TorrentListColumns';
 
 import type {TorrentProperties} from '@shared/types/Torrent';
 
+import MediaTitle, {MediaScore} from './MediaTitle';
+
 const ICONS: Partial<Record<TorrentListColumn, JSX.Element>> = {
   eta: <Clock />,
   sizeBytes: <DiskFlat />,
@@ -147,34 +149,12 @@ const DefaultTorrentListCellContent: FC<TorrentListCellContentProps> = observer(
         return <Size value={torrent[column]} />;
       case 'selectedSizeBytes':
         return <Size value={torrent[column]} />;
+      case 'name':
+        return <MediaTitle key={torrent.hash} torrent={torrent} />;
       case 'filmwebPath':
-        return torrent.filmwebPath ? (
-          <a
-            href={`https://www.filmweb.pl${torrent.filmwebPath}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Filmweb: ${torrent.name}`}
-            style={{pointerEvents: 'auto', textDecoration: 'underline', color: 'inherit', paddingBlock: '4px'}}
-            onClick={(event) => event.stopPropagation()}
-            onDoubleClick={(event) => event.stopPropagation()}
-            onContextMenu={(event) => event.stopPropagation()}
-            onTouchStart={(event) => event.stopPropagation()}
-            onTouchEnd={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            Filmweb ↗
-          </a>
-        ) : (
-          <span>—</span>
-        );
+        return <MediaScore source="Filmweb" torrent={torrent} />;
       case 'imdbRating':
-        return torrent.imdbRating == null ? (
-          <span>—</span>
-        ) : (
-          <span>
-            <span style={{color: '#e4ae27'}}>★</span> {torrent.imdbRating.toFixed(1)}
-          </span>
-        );
+        return <MediaScore source="IMDb" torrent={torrent} />;
       case 'ratio':
         return <RatioCell ratio={torrent[column]} />;
       case 'isPrivate':

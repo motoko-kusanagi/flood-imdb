@@ -13,6 +13,18 @@ const scoreSchema = z.number().min(1).max(10);
 const pathSchema = z.string().regex(/^\/(film|serial)\/(?:[A-Za-z0-9._~+-]|%[0-9A-Fa-f]{2})+-[0-9]{4}-[0-9]+$/);
 const entrySchema = z.object({
   score: scoreSchema.optional(),
+  filmwebRating: scoreSchema.optional().catch(undefined),
+  titlePreview: z
+    .object({
+      id: z.string().regex(/^tt[0-9]+$/),
+      title: z.string().max(200),
+      year: z.string().max(4),
+      description: z.string().max(500),
+      genres: z.string().max(120),
+      runtime: z.string().max(30),
+    })
+    .optional()
+    .catch(undefined),
   filmweb: pathSchema.optional().catch(undefined),
 });
 type Rating = z.infer<typeof entrySchema>;
@@ -21,8 +33,13 @@ const logger = createLogger('imdb');
 
 export function applyRatings(torrents: TorrentList, ratings: ReadonlyMap<string, Rating>) {
   for (const [hash, torrent] of Object.entries(torrents)) {
-    const {score, filmweb} = ratings.get(torrent.name) ?? {};
-    if (score !== torrent.imdbRating || filmweb !== torrent.filmwebPath) {
+    const {score, filmweb, filmwebRating, titlePreview} = ratings.get(torrent.name) ?? {};
+    if (
+      score !== torrent.imdbRating ||
+      filmweb !== torrent.filmwebPath ||
+      filmwebRating !== torrent.filmwebRating ||
+      titlePreview !== torrent.titlePreview
+    ) {
       const updated = {...torrent};
       if (score == null) {
         delete updated.imdbRating;
@@ -34,6 +51,10 @@ export function applyRatings(torrents: TorrentList, ratings: ReadonlyMap<string,
       } else {
         updated.filmwebPath = filmweb;
       }
+      if (filmwebRating == null) delete updated.filmwebRating;
+      else updated.filmwebRating = filmwebRating;
+      if (!titlePreview) delete updated.titlePreview;
+      else updated.titlePreview = titlePreview;
       torrents[hash] = updated;
     }
   }
@@ -101,7 +122,12 @@ export class AutomaticRatings {
       const {key, media} = parsed;
       const cached = this.cache.get(key);
       if (cached) {
-        visible.set(name, {score: cached.score ?? saved?.score, filmweb: cached.filmweb ?? saved?.filmweb});
+        visible.set(name, {
+          filmwebRating: cached.filmwebRating,
+          titlePreview: cached.titlePreview,
+          score: cached.score ?? saved?.score,
+          filmweb: cached.filmweb ?? saved?.filmweb,
+        });
         if (cached.expires > now) continue;
       }
       if (this.active.has(key)) continue;
@@ -121,7 +147,12 @@ export class AutomaticRatings {
         this.queue.delete(key);
         this.active.add(key);
         try {
-          const path = join(this.directory, createHash('sha256').update(key).digest('hex') + '.json');
+          const path = join(
+            this.directory,
+            createHash('sha256')
+              .update('preview-v1:' + key)
+              .digest('hex') + '.json',
+          );
           let old = this.cache.get(key);
           if (!old) {
             try {
@@ -135,6 +166,10 @@ export class AutomaticRatings {
           const {result, failed} = await this.resolve(media);
           const fresh = entrySchema.parse(result);
           const entry = {
+            titlePreview: fresh.titlePreview ?? (failed ? old?.titlePreview : undefined),
+            filmwebRating:
+              fresh.filmwebRating ??
+              (failed && (!fresh.filmweb || fresh.filmweb === old?.filmweb) ? old?.filmwebRating : undefined),
             score: fresh.score ?? (failed ? old?.score : undefined),
             filmweb: fresh.filmweb ?? (failed ? old?.filmweb : undefined),
             expires: Date.now() + (failed ? hour / 4 : fresh.score && fresh.filmweb ? 24 * hour : 6 * hour),

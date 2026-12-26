@@ -1,7 +1,8 @@
+import type {TitlePreview} from '@shared/types/Torrent';
 import {z} from 'zod';
 
 export type Media = {title: string; year: string; kind: 'movie' | 'series'};
-export type Metadata = {score?: number; filmweb?: string};
+export type Metadata = {score?: number; filmweb?: string; filmwebRating?: number; titlePreview?: TitlePreview};
 
 const normalize = (text: string) =>
   text
@@ -54,7 +55,15 @@ const search = z.object({
     }),
   ),
 });
-const details = z.object({meta: z.object({imdbRating: z.coerce.number().min(1).max(10).optional().catch(undefined)})});
+const details = z.object({
+  meta: z.object({
+    name: z.string().optional().catch(undefined),
+    description: z.string().optional().catch(undefined),
+    genres: z.array(z.string()).optional().catch(undefined),
+    runtime: z.string().optional().catch(undefined),
+    imdbRating: z.coerce.number().min(1).max(10).optional().catch(undefined),
+  }),
+});
 const hits = z.object({
   searchHits: z.array(
     z.object({id: z.number().int().positive(), type: z.string(), matchedTitle: z.string().nullish()}),
@@ -110,13 +119,29 @@ export async function resolveMedia(media: Media, request = get) {
     if (matches.size === 1) {
       const [id, start] = Array.from(matches)[0];
       year = year || start;
-      result.score = details.parse(await request(api + 'meta/' + kind + '/' + id + '.json')).meta.imdbRating;
+      const meta = details.parse(await request(api + 'meta/' + kind + '/' + id + '.json')).meta;
+      result.score = meta.imdbRating;
+      result.titlePreview = {
+        id,
+        title: (meta.name || title).slice(0, 200),
+        year: year.slice(0, 4),
+        description: (meta.description || '').trim().slice(0, 500),
+        genres: (meta.genres || []).slice(0, 3).join(' · ').slice(0, 120),
+        runtime: (meta.runtime || '').slice(0, 30),
+      };
     }
   } catch {
     failed = true;
   }
   try {
     result.filmweb = await filmweb({...media, year}, request);
+    const id = result.filmweb?.split('-').at(-1);
+    if (id) {
+      const rating = z
+        .object({id: z.number(), count: z.number(), rate: z.number().min(1).max(10).nullish()})
+        .parse(await request('https://www.filmweb.pl/api/v1/film/' + id + '/rating'));
+      if (String(rating.id) === id && rating.count > 0 && rating.rate != null) result.filmwebRating = rating.rate;
+    }
   } catch {
     failed = true;
   }

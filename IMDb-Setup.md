@@ -2,6 +2,12 @@
 
 Local modification of [Flood 4.20.1](https://github.com/jesec/flood/tree/ac674b9a6e31b1d6e3c4c7383b9fa70629e73af9) under GPL-3.0-only. The bundle contains the server and UI. Use Node.js 22 or newer and, only for the optional file exporter, Python 3.9 or newer. The existing rTorrent daemon stays in place. The bundle runs as a separate Flood instance for testing.
 
+## Clickable ratings and poster cards
+
+With automatic mode enabled, show both IMDb and Filmweb under Settings → User Interface → Torrent Detail Columns. Each score opens its own film or series in a new tab. Click a heading to sort by score. A verified link remains available when the score is missing. Filmweb community averages use its website endpoint, which may change.
+
+Hover over a matched title or tap ⓘ to see a poster, Cinemeta synopsis, year, runtime, genres and ratings when available. Tap the icon again, click outside or use Escape to dismiss. The browser requests the poster from images.metahub.space only when the preview opens. The upgraded cache refetches existing matches once. The older optional Python export still supplies only IMDb numbers and Filmweb paths.
+
 ## Automatic mode without cron
 
 Use this fork's updated server. Set `FLOOD_IMDB_AUTO=1` in the environment of the Flood process, keep its existing arguments and runtime directory, then restart it. For systemd add `Environment=FLOOD_IMDB_AUTO=1` under `[Service]` in the unit override. For a container set the environment variable on a build of this fork. No ratings file or Python process is required. In Settings → User Interface enable IMDb and Filmweb and save.

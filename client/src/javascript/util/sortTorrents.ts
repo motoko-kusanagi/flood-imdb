@@ -16,6 +16,9 @@ function sortTorrents(
   const sortRules: Array<SortRule> = [];
 
   switch (property) {
+    case 'filmwebPath':
+      sortRules.push({[sortBy.direction]: (p: TorrentProperties) => p.filmwebRating} as SortRule);
+      break;
     case 'peers':
     case 'seeds':
       sortRules.push(

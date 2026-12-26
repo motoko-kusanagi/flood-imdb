@@ -16,6 +16,15 @@ export enum TorrentPriority {
   HIGH = 3,
 }
 
+export interface TitlePreview {
+  id: string;
+  title: string;
+  year: string;
+  description: string;
+  genres: string;
+  runtime: string;
+}
+
 export interface TorrentProperties {
   bytesDone: number;
   category: string;
@@ -34,6 +43,8 @@ export interface TorrentProperties {
   hash: string;
   imdbRating?: number;
   filmwebPath?: string;
+  filmwebRating?: number;
+  titlePreview?: TitlePreview;
   isPrivate: boolean;
   // If initial seeding mode (aka super seeding) is enabled
   isInitialSeeding: boolean;

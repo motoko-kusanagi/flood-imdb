@@ -22,10 +22,16 @@ it('uses the series premiere year to find the Polish page and ignores ambiguous 
     {meta: {imdbRating: '8.2'}},
     {searchHits: [{id: 1, type: 'serial', matchedTitle: 'Example'}]},
     {entityName: 'serial', year: 2017, title: {title: 'Mój serial'}},
+    {id: 1, count: 123, rate: 8.785},
   ];
   const request = vi.fn(async () => responses.shift());
   expect(await resolveMedia(media, request)).toEqual({
-    result: {score: 8.2, filmweb: '/serial/M%C3%B3j+serial-2017-1'},
+    result: {
+      score: 8.2,
+      filmwebRating: 8.785,
+      titlePreview: {id: 'tt1234567', title: 'Example', year: '2017', genres: '', runtime: '', description: ''},
+      filmweb: '/serial/M%C3%B3j+serial-2017-1',
+    },
     failed: false,
   });
   const ambiguous = async () => ({
@@ -81,4 +87,21 @@ it('prioritizes new arrivals, shares pending requests across episodes and reload
   } finally {
     await rm(dir, {recursive: true});
   }
+});
+
+it('retains the Filmweb link and IMDb preview if the rating endpoint is unavailable', async () => {
+  const responses = [
+    {metas: [{name: 'Example', id: 'tt1234567', year: 2010}]},
+    {meta: {name: 'Example', description: 'Short summary', runtime: '100 min', genres: ['Drama'], imdbRating: '7.4'}},
+    {searchHits: [{id: 3, type: 'film', matchedTitle: 'Example'}]},
+    {entityName: 'film', year: 2010},
+  ];
+  const {result, failed} = await resolveMedia(parseMedia('Example.2010.mkv')!, async () => responses.shift());
+  expect(failed).toBe(true);
+  expect(result.filmwebRating).toBeUndefined();
+  expect(result).toMatchObject({
+    score: 7.4,
+    filmweb: '/film/Example-2010-3',
+    titlePreview: {id: 'tt1234567', description: 'Short summary', runtime: '100 min', genres: 'Drama'},
+  });
 });
