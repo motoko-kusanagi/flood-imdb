@@ -36,6 +36,8 @@ import type {TorrentListColumn} from '@client/constants/TorrentListColumns';
 
 import type {TorrentProperties} from '@shared/types/Torrent';
 
+import MediaTitle, {MediaScore} from './MediaTitle';
+
 const ICONS: Partial<Record<TorrentListColumn, JSX.Element>> = {
   eta: <Clock />,
   sizeBytes: <DiskFlat />,
@@ -147,6 +149,12 @@ const DefaultTorrentListCellContent: FC<TorrentListCellContentProps> = observer(
         return <Size value={torrent[column]} />;
       case 'selectedSizeBytes':
         return <Size value={torrent[column]} />;
+      case 'name':
+        return <MediaTitle key={torrent.hash} torrent={torrent} />;
+      case 'filmwebPath':
+        return <MediaScore source="Filmweb" torrent={torrent} />;
+      case 'imdbRating':
+        return <MediaScore source="IMDb" torrent={torrent} />;
       case 'ratio':
         return <RatioCell ratio={torrent[column]} />;
       case 'isPrivate':

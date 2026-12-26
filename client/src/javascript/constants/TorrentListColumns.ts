@@ -5,6 +5,8 @@ const TorrentListColumns = {
   downRate: 'torrents.properties.download.speed',
   downTotal: 'torrents.properties.download.total',
   eta: 'torrents.properties.eta',
+  imdbRating: 'IMDb',
+  filmwebPath: 'Filmweb',
   name: 'torrents.properties.name',
   peers: 'torrents.properties.peers',
   percentComplete: 'torrents.properties.percentage',
