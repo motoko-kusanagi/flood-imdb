@@ -22,3 +22,9 @@ Flood SHALL allow searching and sorting entries and opening downloadable links i
 
 - **WHEN** a source omits size, category or date
 - **THEN** the title remains visible and missing fields are marked with a dash
+
+#### Scenario: Tracker metadata
+
+- **WHEN** tracker entries include seeder and leecher counts, publication times, descriptions or tracker page links
+- **THEN** the reader shows sortable counts and dates, searches descriptions and expands individual entries to show text and web links
+- **AND** columns absent from the entire source are hidden

@@ -1,4 +1,4 @@
-import {FC, useEffect, useState} from 'react';
+import {FC, Fragment, useEffect, useState} from 'react';
 import {observer} from 'mobx-react-lite';
 import {Trans, useLingui} from '@lingui/react';
 
@@ -8,13 +8,16 @@ import FeedStore from '@client/stores/FeedStore';
 import SettingStore from '@client/stores/SettingStore';
 import UIStore from '@client/stores/UIStore';
 import {Button} from '@client/ui';
+import {Chevron} from '@client/ui/icons';
 import Size from './general/Size';
 
 const columns = {
   title: 'torrents.properties.name',
   size: 'torrents.details.general.size',
   category: 'torrents.properties.category',
-  published: 'feeds.published',
+  seeders: 'feeds.seeders',
+  leechers: 'feeds.leechers',
+  published: 'torrents.properties.date.added',
 } as const;
 type Column = keyof typeof columns;
 
@@ -24,6 +27,7 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
   const [failed, setFailed] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<Item>();
   const [sort, setSort] = useState<{key: Column; ascending: boolean}>({key: 'published', ascending: false});
 
   useEffect(() => {
@@ -33,6 +37,10 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
       try {
         const data = await FeedActions.getItems(feed._id, '');
         if (!active) return;
+        setExpanded(
+          (previous) =>
+            previous && data.find((item) => item.title === previous.title && item.urls[0] === previous.urls[0]),
+        );
         setItems(data);
         setFailed(false);
         const available = new Set(data.map((item) => item.urls[0]));
@@ -49,10 +57,17 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
     };
   }, [feed._id, feed.url, refresh]);
 
+  const visibleColumns = (Object.keys(columns) as Column[]).filter(
+    (key) => key === 'title' || items?.some((item) => item[key] != null),
+  );
   const query = FeedStore.search.trim().toLowerCase();
   const rows =
-    items?.filter((item) => item.title.toLowerCase().includes(query) || item.category?.toLowerCase().includes(query)) ??
-    [];
+    items?.filter(
+      (item) =>
+        item.title.toLowerCase().includes(query) ||
+        item.category?.toLowerCase().includes(query) ||
+        item.description?.toLowerCase().includes(query),
+    ) ?? [];
   rows.sort((a, b) => {
     const x = a[sort.key],
       y = b[sort.key];
@@ -97,14 +112,18 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
             <table aria-label={feed.label} className={SettingStore.floodSettings.torrentListViewSize}>
               <thead>
                 <tr>
-                  {(Object.keys(columns) as Column[]).map((key) => (
-                    <th key={key} aria-sort={sort.key === key ? (sort.ascending ? 'ascending' : 'descending') : 'none'}>
+                  {visibleColumns.map((key) => (
+                    <th
+                      data-field={key}
+                      key={key}
+                      aria-sort={sort.key === key ? (sort.ascending ? 'ascending' : 'descending') : 'none'}
+                    >
                       <button
                         type="button"
                         onClick={() =>
                           setSort({
                             key,
-                            ascending: sort.key === key ? !sort.ascending : key !== 'size' && key !== 'published',
+                            ascending: sort.key === key ? !sort.ascending : key === 'title' || key === 'category',
                           })
                         }
                       >
@@ -116,28 +135,75 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({title, urls, size, category, published}, index) => {
+                {rows.map((item, index) => {
+                  const {
+                    title,
+                    urls,
+                    category,
+                    size,
+                    published,
+                    description,
+                    detailsUrl,
+                    commentsUrl,
+                    seeders,
+                    leechers,
+                  } = item;
+                  const open = expanded === item;
                   const url = urls[0];
                   const checked = selected.includes(url);
                   return (
-                    <tr key={`${title}-${index}`} className={checked ? 'is-selected' : ''}>
-                      <td>
-                        <label title={title}>
-                          <input
-                            type="checkbox"
-                            disabled={!url}
-                            checked={checked}
-                            onChange={() =>
-                              setSelected(checked ? selected.filter((value) => value !== url) : [...selected, url])
-                            }
-                          />
-                          <span>{title}</span>
-                        </label>
-                      </td>
-                      <td>{size == null ? '—' : <Size value={size} />}</td>
-                      <td title={category}>{category ?? '—'}</td>
-                      <td>{published == null ? '—' : dates.format(published)}</td>
-                    </tr>
+                    <Fragment key={`${title}-${index}`}>
+                      <tr className={checked ? 'is-selected' : ''}>
+                        <td>
+                          <div className="rss-name">
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              aria-label={i18n._('feeds.show.details', {title})}
+                              onClick={() => setExpanded(open ? undefined : item)}
+                            >
+                              <Chevron />
+                            </button>
+                            <label title={title}>
+                              <input
+                                type="checkbox"
+                                disabled={!url}
+                                checked={checked}
+                                onChange={() =>
+                                  setSelected(checked ? selected.filter((value) => value !== url) : [...selected, url])
+                                }
+                              />
+                              <span>{title}</span>
+                            </label>
+                          </div>
+                        </td>
+                        {visibleColumns.includes('size') && <td>{size == null ? '—' : <Size value={size} />}</td>}
+                        {visibleColumns.includes('category') && <td title={category}>{category ?? '—'}</td>}
+                        {visibleColumns.includes('seeders') && <td>{seeders ?? '—'}</td>}
+                        {visibleColumns.includes('leechers') && <td>{leechers ?? '—'}</td>}
+                        {visibleColumns.includes('published') && (
+                          <td>{published == null ? '—' : dates.format(published)}</td>
+                        )}
+                      </tr>
+                      {open && (
+                        <tr className="rss-details">
+                          <td colSpan={visibleColumns.length}>
+                            <strong>{title}</strong>
+                            {description && <p>{description}</p>}
+                            {detailsUrl && (
+                              <a href={detailsUrl} target="_blank" rel="noopener noreferrer">
+                                <Trans id="feeds.tracker.page" />
+                              </a>
+                            )}
+                            {commentsUrl && (
+                              <a href={commentsUrl} target="_blank" rel="noopener noreferrer">
+                                <Trans id="feeds.comments" />
+                              </a>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>

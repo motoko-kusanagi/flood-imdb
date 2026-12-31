@@ -47,7 +47,7 @@
   }
   table {
     width: 100%;
-    min-width: 720px;
+    min-width: 900px;
     table-layout: fixed;
     border-spacing: 0;
   }
@@ -73,13 +73,17 @@
       height: 32px;
       font-weight: 500;
     }
-    &:nth-child(2) {
+    &[data-field='size'] {
       width: 108px;
     }
-    &:nth-child(3) {
-      width: 18%;
+    &[data-field='category'] {
+      width: 14%;
     }
-    &:nth-child(4) {
+    &[data-field='seeders'],
+    &[data-field='leechers'] {
+      width: 106px;
+    }
+    &[data-field='published'] {
       width: 200px;
     }
   }
@@ -89,7 +93,41 @@
   .expanded td {
     height: 50px;
   }
+  .rss-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    button {
+      display: flex;
+      cursor: pointer;
+      color: inherit;
+    }
+    svg {
+      fill: currentColor;
+      transform: rotate(-90deg);
+      width: 15px;
+    }
+    button[aria-expanded='true'] svg {
+      transform: none;
+    }
+  }
+  .rss-details td {
+    @include themes.theme('background', 'torrent-view--background');
+    padding: 12px 36px;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    a {
+      display: inline-block;
+      color: inherit;
+      text-decoration: underline;
+      margin: 6px 16px 0 0;
+    }
+  }
   label {
+    min-width: 0;
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 10px;

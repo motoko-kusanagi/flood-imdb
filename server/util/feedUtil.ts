@@ -88,11 +88,44 @@ export const getFeedItemsMatchingRules = (
   }, []);
 };
 
+// Feed text and links come from external publishers. Never treat descriptions as HTML.
+const feedText = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  return (
+    value
+      .slice(0, 16384)
+      .replace(/<[^<>]*>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/\s+/g, ' ')
+      .trim() || undefined
+  );
+};
+
+const webLink = (value: unknown): string | undefined => {
+  if (typeof value !== 'string' || !URL.canParse(value)) return undefined;
+  const url = new URL(value);
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return undefined;
+  return url.href;
+};
+
 export const toFeedItem = (item: FeedItem): Item => {
   const attributes = [item['torznab:attr'], item['newznab:attr']].flat();
-  const sizeAttribute = attributes.filter((attr) => typeof attr === 'object').find((attr) => attr?.name === 'size');
+  const attribute = (name: string) =>
+    attributes.filter((attr) => typeof attr === 'object').find((attr) => attr?.name === name)?.value;
+  const description = feedText(item.description) ?? feedText(item.summary) ?? feedText(item['content:encoded']);
+  const count = (name: 'seeders' | 'leechers', pattern: RegExp) => {
+    const raw = item[name] ?? attribute(name) ?? description?.match(pattern)?.[1];
+    if (typeof raw !== 'string' && typeof raw !== 'number') return undefined;
+    if (!/^\d+$/.test(String(raw).trim())) return undefined;
+    const value = Number(raw);
+    return Number.isSafeInteger(value) ? value : undefined;
+  };
+  const urls = getTorrentUrlsFromFeedItem(item);
+  const details = webLink(item.guid);
+  const commentsUrl = webLink(item.comments);
   const enclosure = [item.enclosure, item.enclosures].flat().find((entry) => typeof entry === 'object');
-  const size = [item.size, sizeAttribute?.value, enclosure?.length]
+  const size = [item.size, attribute('size'), enclosure?.length]
     .map((value) => (typeof value === 'string' || typeof value === 'number' ? Number(value) : NaN))
     .find((value) => Number.isSafeInteger(value) && value > 0);
   const category = [item.category]
@@ -105,7 +138,12 @@ export const toFeedItem = (item: FeedItem): Item => {
 
   return {
     title: typeof item.title === 'string' ? item.title : 'Unknown',
-    urls: getTorrentUrlsFromFeedItem(item),
+    urls,
+    description,
+    seeders: count('seeders', /\bseeders\s*:\s*(\d+)\b/i),
+    leechers: count('leechers', /\bleechers\s*:\s*(\d+)\b/i),
+    detailsUrl: details && !urls.includes(details) && details !== commentsUrl ? details : undefined,
+    commentsUrl,
     size,
     category: category || undefined,
     published: Number.isFinite(published) ? published : undefined,

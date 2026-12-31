@@ -50,6 +50,11 @@ export interface Item {
   size?: number;
   category?: string;
   published?: number;
+  description?: string;
+  seeders?: number;
+  leechers?: number;
+  detailsUrl?: string;
+  commentsUrl?: string;
   // Title of the feed item.
   title: string;
   // URLs extracted from the feed item.

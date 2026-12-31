@@ -97,6 +97,42 @@ describe('getFeedItemsMatchingRules', () => {
 });
 
 describe('toFeedItem', () => {
+  it('extracts tracker statistics without mistaking counts for a file size', () => {
+    const item = toFeedItem(
+      feedItem({
+        description: 'Category: Linux - Seeders: 12 - Leechers: 0',
+        guid: 'https://example.org/torrent/1',
+        comments: 'https://example.org/torrent/1#comments',
+        link: 'https://example.org/download/1',
+      }),
+    );
+    expect(item).toMatchObject({
+      seeders: 12,
+      leechers: 0,
+      description: 'Category: Linux - Seeders: 12 - Leechers: 0',
+      detailsUrl: 'https://example.org/torrent/1',
+      commentsUrl: 'https://example.org/torrent/1#comments',
+      urls: ['https://example.org/download/1'],
+    });
+    expect(item.size).toBeUndefined();
+  });
+  it('prefers explicit counts, keeps text and rejects unsafe or duplicate links', () => {
+    const item = toFeedItem(
+      feedItem({
+        summary: '<b>Seeders: 9</b> &amp; more',
+        'torznab:attr': [{name: 'seeders', value: '0'}],
+        leechers: 'invalid',
+        comments: 'javascript:alert(1)',
+        guid: 'https://example.org/file',
+        link: 'https://example.org/file',
+      }),
+    );
+    expect(item.description).toBe('Seeders: 9 & more');
+    expect(item.seeders).toBe(0);
+    expect(item.leechers).toBeUndefined();
+    expect(item.commentsUrl).toBeUndefined();
+    expect(item.detailsUrl).toBeUndefined();
+  });
   it('keeps links and reads RSS enclosure, repeated categories and date', () => {
     expect(
       toFeedItem(

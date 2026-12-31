@@ -67,3 +67,41 @@ export const Browse: StoryObj<typeof meta> = {
     expect(canvas.queryByLabelText('RSS')).toBeNull();
   },
 };
+
+export const TrackerMetadata: StoryObj<typeof meta> = {
+  play: async ({canvasElement}) => {
+    MockStateStore.setState({
+      feedItems: [
+        {
+          title: 'Desktop',
+          category: 'Linux',
+          description: 'New image - Seeders: 10 - Leechers: 0',
+          seeders: 10,
+          leechers: 0,
+          published: 1700000000000,
+          detailsUrl: 'https://example.org/details',
+          commentsUrl: 'https://example.org/details#comments',
+          urls: ['https://example.org/a'],
+        },
+        {title: 'Server', seeders: 2, leechers: 4, published: 1710000000000, urls: ['https://example.org/b']},
+      ],
+    });
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText('Show RSS feeds in sidebar'));
+    await userEvent.click(await within(await canvas.findByLabelText('RSS')).findByText('Ubuntu Releases'));
+    const table = within(await canvas.findByRole('table'));
+    expect(table.queryByText('Size')).toBeNull();
+    expect(table.getByRole('columnheader', {name: /Added/})).toBeInTheDocument();
+    expect(table.getByText('0')).toBeInTheDocument();
+    expect(table.getAllByRole('row')[1]).toHaveTextContent('Server');
+    await userEvent.click(table.getByText('Seeders'));
+    expect(table.getAllByRole('row')[1]).toHaveTextContent('Desktop');
+    await userEvent.type(canvas.getByPlaceholderText('Search term'), 'new image');
+    expect(table.queryByText('Server')).toBeNull();
+    await userEvent.click(table.getByRole('button', {name: 'Details for Desktop'}));
+    expect(table.getByText('New image - Seeders: 10 - Leechers: 0')).toBeInTheDocument();
+    expect(table.getByText('Comments')).toHaveAttribute('href', 'https://example.org/details#comments');
+    expect(table.getByText('View on tracker')).toHaveAttribute('href', 'https://example.org/details');
+    expect(table.getByRole('checkbox')).not.toBeChecked();
+  },
+};
