@@ -6,19 +6,19 @@ This fork of [Flood](https://github.com/jesec/flood) adds movie and series ratin
 
 Open **Torrent Feeds → Feeds** and check **Show RSS feeds in sidebar**. Your saved sources appear between **Filter by Location** and **Disk Usage**. The setting is off by default. It uses your existing subscriptions and leaves download rules unchanged.
 
-![Flood in dark mode with PTE selected in the sidebar, one release expanded to show tags and another checked for download](screenshots/rss.png)
+![Flood in dark mode with Feed A selected in the sidebar, one release expanded to show tags and another checked for download](screenshots/rss.png)
 
 - **Find a release.** Search by title, category, description, language or tag. Click a column heading to sort. **Added** shows when the feed published the release.
 - **Inspect a release.** Expand the arrow beside a title to see the full filename, description, tags and any tracker or comments links. In expanded view, tagged releases can show a short title above the original filename.
 - **Queue downloads.** Check one or more releases and click **Download** to review them in Flood’s **Add Torrents** dialog.
 - **Return to torrents.** Click **Back to torrents** or a torrent filter. Your torrent search stays separate from the feed search.
 
-The reader hides columns when the entire feed omits a field. Here’s how the two feeds we tested differed.
+The reader hides columns when the entire feed omits a field. These examples show how the available fields can vary.
 
-| Feed         | What the reader showed                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| PTE          | File size, category, date, language and tags such as resolution, codec, genre and audio format |
-| TorrentLeech | Category, date, seeder and leecher counts, plus links to the release and its comments          |
+| Feed   | What the reader showed                                                                         |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| Feed A | File size, category, date, language and tags such as resolution, codec, genre and audio format |
+| Feed B | Category, date, seeder and leecher counts, plus links to the release and its comments          |
 
 Sizes such as `950 MB` and `5.24 GB` sort numerically. A refresh with no new releases keeps the existing list intact.
 
