@@ -28,6 +28,7 @@ afterAll(async () => {
 const authToken = `jwt=${getAuthToken('_config')}`;
 
 const settings: Partial<FloodSettings> = {
+  UISidebarFeeds: true,
   startTorrentsOnLoad: false,
   torrentDestinations: {
     '': '/home/download/test',

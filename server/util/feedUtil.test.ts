@@ -2,7 +2,7 @@ import type {FeedItem} from 'feedsub';
 import {describe, expect, it} from 'vitest';
 
 import type {Rule} from '../../shared/types/Feed';
-import {getFeedItemsMatchingRules, getTorrentUrlsFromFeedItem} from './feedUtil';
+import {getFeedItemsMatchingRules, getTorrentUrlsFromFeedItem, toFeedItem} from './feedUtil';
 
 const feedItem = (values: Record<string, unknown>): FeedItem => values as unknown as FeedItem;
 
@@ -93,5 +93,37 @@ describe('getFeedItemsMatchingRules', () => {
 
   it('Skips matched items without a URL', () => {
     expect(getFeedItemsMatchingRules([feedItem({title: 'Ubuntu'})], [rule({match: 'ubuntu'})])).toEqual([]);
+  });
+});
+
+describe('toFeedItem', () => {
+  it('keeps links and reads RSS enclosure, repeated categories and date', () => {
+    expect(
+      toFeedItem(
+        feedItem({
+          title: 'Example',
+          enclosure: {url: 'https://example.org/a', length: '1234'},
+          category: ['Films', {text: 'HD'}],
+          pubdate: '2026-01-01T00:00:00Z',
+        }),
+      ),
+    ).toEqual({
+      title: 'Example',
+      urls: ['https://example.org/a'],
+      size: 1234,
+      category: 'Films, HD',
+      published: Date.UTC(2026, 0, 1),
+    });
+  });
+  it('prefers the torrent size over the enclosure length', () => {
+    expect(
+      toFeedItem(feedItem({'torznab:attr': [{name: 'size', value: '4294967296'}], enclosure: {length: '1234'}})).size,
+    ).toBe(4294967296);
+  });
+  it('omits invalid metadata from the response', () => {
+    expect(JSON.parse(JSON.stringify(toFeedItem(feedItem({size: '-1', pubdate: 'unknown', category: {}}))))).toEqual({
+      title: 'Unknown',
+      urls: [],
+    });
   });
 });

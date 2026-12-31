@@ -28,21 +28,14 @@ const FeedActions = {
       },
     ),
 
+  getItems: (id: string, search: string) =>
+    axios.get<Item[]>(`${baseURI}api/feed-monitor/feeds/${id}/items`, {params: {search}}).then(({data}) => data),
+
   fetchItems: ({id, search}: {id: string; search: string}) =>
-    axios
-      .get<Item[]>(`${baseURI}api/feed-monitor/feeds/${id}/items`, {
-        params: {
-          search,
-        },
-      })
-      .then(
-        ({data}) => {
-          FeedStore.handleItemsFetchSuccess(data);
-        },
-        () => {
-          // do nothing.
-        },
-      ),
+    FeedActions.getItems(id, search).then(
+      (items) => FeedStore.handleItemsFetchSuccess(items),
+      () => undefined,
+    ),
 
   removeFeedMonitor: (id: string) =>
     axios.delete(`${baseURI}api/feed-monitor/${id}`).then(

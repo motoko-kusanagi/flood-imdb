@@ -1,0 +1,1 @@
+Reuse the monitor list, server feed cache and settings API. Keep the active source and search separate from torrent filters and modal results. Mount the reader in place of torrent actions and keyboard handlers. Refresh from the cache while open. Prefer explicit byte sizes over enclosure length, which can refer to the torrent file itself.

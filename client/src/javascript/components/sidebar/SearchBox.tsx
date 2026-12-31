@@ -4,13 +4,17 @@ import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
 import {Close, Search} from '@client/ui/icons';
+import FeedStore from '@client/stores/FeedStore';
 import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 
 const SearchBox: FC = observer(() => {
   const {i18n} = useLingui();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const {searchFilter} = TorrentFilterStore;
+  const reading = !!FeedStore.activeFeed;
+  const searchFilter = reading ? FeedStore.search : TorrentFilterStore.searchFilter;
+  const setSearch = (value: string) =>
+    reading ? FeedStore.setSearch(value) : TorrentFilterStore.setSearchFilter(value);
 
   useEffect(() => {
     if (inputRef.current != null) {
@@ -34,7 +38,7 @@ const SearchBox: FC = observer(() => {
         <button
           className="button search__reset-button"
           onClick={() => {
-            TorrentFilterStore.setSearchFilter('');
+            setSearch('');
             if (inputRef.current != null) {
               inputRef.current.blur();
             }
@@ -49,9 +53,9 @@ const SearchBox: FC = observer(() => {
         className="textbox"
         ref={inputRef}
         type="text"
-        placeholder={i18n._('sidebar.search.placeholder')}
+        placeholder={i18n._(reading ? 'feeds.search' : 'sidebar.search.placeholder')}
         onChange={(event) => {
-          TorrentFilterStore.setSearchFilter(event.target.value);
+          setSearch(event.target.value);
         }}
       />
     </div>

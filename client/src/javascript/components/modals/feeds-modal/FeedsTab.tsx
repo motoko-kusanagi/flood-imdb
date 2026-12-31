@@ -1,7 +1,10 @@
 import {FC, ReactElement, useRef, useState} from 'react';
 import {Trans, useLingui} from '@lingui/react';
 
-import {Button, Form, FormHandle, FormError, FormRow, FormRowItem} from '@client/ui';
+import {observer} from 'mobx-react-lite';
+import SettingActions from '@client/actions/SettingActions';
+import SettingStore from '@client/stores/SettingStore';
+import {Checkbox, Button, Form, FormHandle, FormError, FormRow, FormRowItem} from '@client/ui';
 import FeedActions from '@client/actions/FeedActions';
 import {isNotEmpty, isPositiveInteger, isURLValid} from '@client/util/validators';
 
@@ -71,6 +74,19 @@ const FeedsTab: FC = () => {
 
   return (
     <div>
+      <div className="inverse">
+        <FormRow>
+          <Checkbox
+            id="UISidebarFeeds"
+            checked={SettingStore.floodSettings.UISidebarFeeds}
+            onClick={(event) =>
+              SettingActions.saveSettings({UISidebarFeeds: event.currentTarget.checked}, {alert: true})
+            }
+          >
+            <Trans id="feeds.sidebar" />
+          </Checkbox>
+        </FormRow>
+      </div>
       <Form
         className="inverse"
         onChange={({event, formData}) => {
@@ -208,4 +224,4 @@ const FeedsTab: FC = () => {
   );
 };
 
-export default FeedsTab;
+export default observer(FeedsTab);

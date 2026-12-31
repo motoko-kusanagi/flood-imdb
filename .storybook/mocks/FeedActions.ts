@@ -10,7 +10,7 @@ import type {Feed, Item, Rule} from '@shared/types/Feed';
 import mockStateStore from './MockStateStore';
 
 const FeedActions = {
-  fetchFeeds: () => {
+  fetchFeedMonitors: () => {
     console.log('[MockFeedActions] Fetching feeds');
     const state = mockStateStore.getState();
 
@@ -165,6 +165,7 @@ const FeedActions = {
     return Promise.resolve();
   },
 
+  getItems: (_id: string, _search: string) => Promise.resolve(mockStateStore.getState().feedItems),
   fetchItems: ({id, search}: {id?: string; search?: string}) => {
     console.log('[MockFeedActions] Fetching items for feed:', id);
 

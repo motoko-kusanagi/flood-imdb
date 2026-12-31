@@ -3,6 +3,7 @@ import {OverlayScrollbarsComponent} from 'overlayscrollbars-react';
 
 import CategoryFilters from './CategoryFilters';
 import DiskUsage from './DiskUsage';
+import SidebarFeeds from './SidebarFeeds';
 import FeedsButton from './FeedsButton';
 import LogoutButton from './LogoutButton';
 import LocationFilters from './LocationFilters';
@@ -48,6 +49,7 @@ const Sidebar: FC = () => (
       <TagFilters />
       <TrackerFilters />
       <LocationFilters />
+      <SidebarFeeds />
       <DiskUsage />
       <div style={{flexGrow: 1}} />
       <SidebarActions>

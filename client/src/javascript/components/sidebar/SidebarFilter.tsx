@@ -5,6 +5,8 @@ import {useLingui} from '@lingui/react';
 import {css} from '@client/styled-system/css';
 import {Start} from '@client/ui/icons';
 
+import {observer} from 'mobx-react-lite';
+import FeedStore from '@client/stores/FeedStore';
 import Badge from '../general/Badge';
 import Size from '../general/Size';
 
@@ -53,7 +55,7 @@ const SidebarFilter: FC<SidebarFilterProps> = ({
   children,
   name: _name,
   icon,
-  isActive,
+  isActive: selected,
   slug,
   count,
   size,
@@ -63,6 +65,7 @@ const SidebarFilter: FC<SidebarFilterProps> = ({
   const {i18n} = useLingui();
   const [expanded, setExpanded] = useState(false);
 
+  const isActive = selected && !FeedStore.activeFeed;
   const classNames = classnames('sidebar-filter__item', {
     'is-active': isActive,
   });
@@ -109,7 +112,10 @@ const SidebarFilter: FC<SidebarFilterProps> = ({
         <button
           className={`${classNames} ${focusStyle}`}
           type="button"
-          onClick={(event) => handleClick(slug, event)}
+          onClick={(event) => {
+            FeedStore.selectFeed(null);
+            handleClick(slug, event);
+          }}
           role="menuitem"
         >
           {icon}
@@ -125,4 +131,4 @@ const SidebarFilter: FC<SidebarFilterProps> = ({
   );
 };
 
-export default SidebarFilter;
+export default observer(SidebarFilter);

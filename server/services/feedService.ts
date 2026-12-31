@@ -8,7 +8,7 @@ import type {AddFeedOptions, AddRuleOptions, ModifyFeedOptions} from '../../shar
 import type {Feed, Item, MatchedTorrents, Rule} from '../../shared/types/Feed';
 import type {FeedReaderOptions} from '../models/FeedReader';
 import FeedReader from '../models/FeedReader';
-import {getFeedItemsMatchingRules, getTorrentUrlsFromFeedItem} from '../util/feedUtil';
+import {getFeedItemsMatchingRules, toFeedItem} from '../util/feedUtil';
 import BaseService from './BaseService';
 
 class FeedService extends BaseService<Record<string, never>> {
@@ -240,12 +240,7 @@ class FeedService extends BaseService<Record<string, never>> {
         })
       : items;
 
-    return filteredItems.map((item) => {
-      return {
-        title: typeof item.title === 'string' ? item.title : 'Unknown',
-        urls: getTorrentUrlsFromFeedItem(item),
-      };
-    });
+    return filteredItems.map(toFeedItem);
   }
 
   async getPreviouslyMatchedUrls(): Promise<Array<string>> {

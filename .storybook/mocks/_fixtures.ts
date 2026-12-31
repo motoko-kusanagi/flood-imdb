@@ -439,6 +439,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   UIPageTitleSpeedEnabled: false,
   UISidebarFilterLocation: true,
   UISidebarFilterTracker: true,
+  UISidebarFeeds: false,
   UISidebarFilterTag: true,
   UISidebarFilterCategory: true,
   UITrackerWarningEnabled: true,

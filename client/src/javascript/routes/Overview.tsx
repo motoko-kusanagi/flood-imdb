@@ -1,5 +1,8 @@
 import {FC, lazy, useEffect} from 'react';
 
+import {observer} from 'mobx-react-lite';
+import FeedStore from '@client/stores/FeedStore';
+import FeedReader from '@client/components/FeedReader';
 import ActionBar from '@client/components/torrent-list/ActionBar';
 import ApplicationContent from '@client/components/layout/ApplicationContent';
 import ApplicationPanel from '@client/components/layout/ApplicationPanel';
@@ -19,13 +22,20 @@ const Overview: FC = () => {
     FloodActions.startActivityStream();
   }, []);
 
+  const feed = FeedStore.activeFeed;
   return (
     <ApplicationView>
       <Sidebar />
       <ApplicationContent>
         <ApplicationPanel modifier="torrent-list" className="view--torrent-list">
-          <ActionBar />
-          <TorrentList />
+          {feed ? (
+            <FeedReader key={feed._id} feed={feed} />
+          ) : (
+            <>
+              <ActionBar />
+              <TorrentList />
+            </>
+          )}
         </ApplicationPanel>
         <Modals />
         <Alerts />
@@ -34,4 +44,4 @@ const Overview: FC = () => {
   );
 };
 
-export default Overview;
+export default observer(Overview);

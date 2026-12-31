@@ -47,6 +47,9 @@ export interface MatchedTorrents {
 }
 
 export interface Item {
+  size?: number;
+  category?: string;
+  published?: number;
   // Title of the feed item.
   title: string;
   // URLs extracted from the feed item.

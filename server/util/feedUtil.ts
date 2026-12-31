@@ -1,7 +1,7 @@
 import type {FeedItem} from 'feedsub';
 
 import type {AddTorrentByURLOptions} from '../../shared/schema/api/torrents';
-import type {Rule} from '../../shared/types/Feed';
+import type {Item, Rule} from '../../shared/types/Feed';
 import {cdata as matchCDATA} from '../../shared/util/regEx';
 
 interface PendingDownloadItems extends Required<
@@ -86,4 +86,28 @@ export const getFeedItemsMatchingRules = (
 
     return matchedItems;
   }, []);
+};
+
+export const toFeedItem = (item: FeedItem): Item => {
+  const attributes = [item['torznab:attr'], item['newznab:attr']].flat();
+  const sizeAttribute = attributes.filter((attr) => typeof attr === 'object').find((attr) => attr?.name === 'size');
+  const enclosure = [item.enclosure, item.enclosures].flat().find((entry) => typeof entry === 'object');
+  const size = [item.size, sizeAttribute?.value, enclosure?.length]
+    .map((value) => (typeof value === 'string' || typeof value === 'number' ? Number(value) : NaN))
+    .find((value) => Number.isSafeInteger(value) && value > 0);
+  const category = [item.category]
+    .flat()
+    .map((entry) => (typeof entry === 'string' ? entry : (entry?.term ?? entry?.text)))
+    .filter((entry) => typeof entry === 'string' && entry.trim())
+    .join(', ');
+  const date = item.pubdate ?? item.published ?? item.updated;
+  const published = typeof date === 'string' ? Date.parse(date) : NaN;
+
+  return {
+    title: typeof item.title === 'string' ? item.title : 'Unknown',
+    urls: getTorrentUrlsFromFeedItem(item),
+    size,
+    category: category || undefined,
+    published: Number.isFinite(published) ? published : undefined,
+  };
 };

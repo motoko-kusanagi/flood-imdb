@@ -1,0 +1,3 @@
+- [x] Persist sidebar visibility and connect navigation.
+- [x] Expose optional item metadata and render the reader.
+- [x] Verify metadata, navigation and build.

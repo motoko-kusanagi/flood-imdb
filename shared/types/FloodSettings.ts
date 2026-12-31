@@ -48,6 +48,7 @@ export interface FloodSettings {
   // Sidebar filter visibility
   UISidebarFilterLocation: boolean;
   UISidebarFilterTracker: boolean;
+  UISidebarFeeds: boolean;
   UISidebarFilterTag: boolean;
   UISidebarFilterCategory: boolean;
 

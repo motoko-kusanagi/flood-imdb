@@ -7,11 +7,28 @@ class FeedStore {
   rules: Array<Rule> = [];
   items: Array<Item> = [];
 
+  activeID: string | null = null;
+  search = '';
+
+  get activeFeed() {
+    return this.feeds.find((feed) => feed._id === this.activeID);
+  }
+
+  selectFeed(id: string | null) {
+    this.activeID = id;
+    this.search = '';
+  }
+
+  setSearch(value: string) {
+    this.search = value;
+  }
+
   constructor() {
     makeAutoObservable(this);
   }
 
   setFeeds(feeds: Array<Feed>): void {
+    if (this.activeID && !feeds?.some((feed) => feed._id === this.activeID)) this.selectFeed(null);
     if (feeds == null) {
       this.feeds = [];
       return;
