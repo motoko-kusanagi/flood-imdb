@@ -36,13 +36,10 @@ class FeedReader {
   }
 
   handleFeedItems = (items: Array<FeedItem>) => {
-    const nextLength = this.items.length + items.length;
-    if (nextLength >= this.options.maxHistory) {
-      const diff = nextLength - this.options.maxHistory;
-      this.items = this.items.splice(0, diff);
-    }
-
-    this.items = this.items.concat(items);
+    // FeedSub emits oldest first, including an empty batch on quiet polls.
+    // Keep a full initial snapshot even when it exceeds the deduplication window.
+    const capacity = Math.max(this.options.maxHistory, this.items.length, items.length);
+    if (items.length) this.items = this.items.concat(items).slice(-capacity);
 
     this.options.onNewItems(this.options, items);
   };

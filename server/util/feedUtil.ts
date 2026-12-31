@@ -109,6 +109,18 @@ const webLink = (value: unknown): string | undefined => {
   return url.href;
 };
 
+// Preserve the publisher's precision. Use Flood's 1024-based units for sorting.
+const parseFeedSize = (input: unknown) => {
+  if (typeof input !== 'string' && typeof input !== 'number') return undefined;
+  const label = String(input).trim();
+  const match = /^(\d+(?:[.,]\d+)?)\s*([KMGT]i?B|B)?$/i.exec(label);
+  if (!match) return undefined;
+  const unit = match[2]?.toUpperCase();
+  const power = unit ? 'BKMGT'.indexOf(unit[0]) : 0;
+  const size = Math.round(Number(match[1].replace(',', '.')) * 1024 ** power);
+  return Number.isSafeInteger(size) && size > 0 ? {size, sizeLabel: unit ? label : undefined} : undefined;
+};
+
 export const toFeedItem = (item: FeedItem): Item => {
   const attributes = [item['torznab:attr'], item['newznab:attr']].flat();
   const attribute = (name: string) =>
@@ -125,9 +137,16 @@ export const toFeedItem = (item: FeedItem): Item => {
   const details = webLink(item.guid);
   const commentsUrl = webLink(item.comments);
   const enclosure = [item.enclosure, item.enclosures].flat().find((entry) => typeof entry === 'object');
-  const size = [item.size, attribute('size'), enclosure?.length]
-    .map((value) => (typeof value === 'string' || typeof value === 'number' ? Number(value) : NaN))
-    .find((value) => Number.isSafeInteger(value) && value > 0);
+  const parsedSize = parseFeedSize(item.size) ?? parseFeedSize(attribute('size')) ?? parseFeedSize(enclosure?.length);
+  const tags = [
+    ...new Set(
+      [item.tags]
+        .flat()
+        .flatMap((value) => feedText(value)?.split(',') ?? [])
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ].slice(0, 64);
   const category = [item.category]
     .flat()
     .map((entry) => (typeof entry === 'string' ? entry : (entry?.term ?? entry?.text)))
@@ -144,7 +163,9 @@ export const toFeedItem = (item: FeedItem): Item => {
     leechers: count('leechers', /\bleechers\s*:\s*(\d+)\b/i),
     detailsUrl: details && !urls.includes(details) && details !== commentsUrl ? details : undefined,
     commentsUrl,
-    size,
+    ...parsedSize,
+    language: feedText(item.language),
+    tags: tags.length ? tags : undefined,
     category: category || undefined,
     published: Number.isFinite(published) ? published : undefined,
   };

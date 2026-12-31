@@ -28,3 +28,14 @@ Flood SHALL allow searching and sorting entries and opening downloadable links i
 - **WHEN** tracker entries include seeder and leecher counts, publication times, descriptions or tracker page links
 - **THEN** the reader shows sortable counts and dates, searches descriptions and expands individual entries to show text and web links
 - **AND** columns absent from the entire source are hidden
+
+#### Scenario: Tagged releases and readable interaction states
+
+- **WHEN** a publisher includes a size with units, language and comma-separated tags
+- **THEN** the list preserves the size label, sorts sizes numerically, and supports searching language and tags
+- **AND** hovering, expanding or selecting a row preserves legible text in both themes
+
+#### Scenario: Quiet poll
+
+- **WHEN** a refresh returns no new entries
+- **THEN** the reader retains the previous snapshot, including feeds with exactly 100 items

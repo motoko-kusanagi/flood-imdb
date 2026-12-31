@@ -2,3 +2,5 @@
 - [x] Expose optional item metadata and render the reader.
 - [x] Verify metadata, navigation and build.
 - [x] Parse tracker metadata, test missing sizes, numeric sorting and expandable details.
+- [x] Support labeled sizes, languages, searchable tags and theme-aware row states.
+- [x] Keep the newest feed entries across empty and incremental refreshes.

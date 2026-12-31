@@ -105,3 +105,51 @@ export const TrackerMetadata: StoryObj<typeof meta> = {
     expect(table.getByRole('checkbox')).not.toBeChecked();
   },
 };
+
+export const TaggedReleases: StoryObj<typeof meta> = {
+  globals: {theme: 'dark'},
+  play: async ({canvasElement}) => {
+    SettingStore.saveFloodSettings({torrentListViewSize: 'expanded'});
+    MockStateStore.setState({
+      feedItems: [
+        {
+          title: 'Northern.Lights.2026.MULTi.2160p.WEB.H265',
+          description: 'Northern Lights',
+          tags: ['2160p', 'H265', 'Documentary'],
+          language: 'pl',
+          category: 'movies UHD',
+          size: 5630000000,
+          sizeLabel: '5.24 GB',
+          published: 1700000000000,
+          urls: ['https://example.org/a'],
+        },
+        {
+          title: 'Wild.Coast.S01E05.1080p',
+          description: 'Wild Coast',
+          tags: ['1080p', 'Nature'],
+          language: 'en',
+          category: 'TV HD',
+          size: 700000000,
+          sizeLabel: '667 MB',
+          published: 1690000000000,
+          urls: ['https://example.org/b'],
+        },
+      ],
+    });
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText('Show RSS feeds in sidebar'));
+    await userEvent.click(await within(await canvas.findByLabelText('RSS')).findByText('Ubuntu Releases'));
+    const table = within(await canvas.findByRole('table'));
+    const name = table.getByText('Northern Lights');
+    const row = name.closest('tr')!;
+    expect(row).toHaveTextContent('5.24 GB');
+    expect(row).toHaveTextContent('2160p');
+    expect(row).toHaveTextContent('pl');
+    await userEvent.click(name);
+    expect(row).toHaveAttribute('data-selected', 'true');
+    await userEvent.click(within(row).getByRole('button'));
+    expect(table.getByText('Documentary')).toBeInTheDocument();
+    await userEvent.type(canvas.getByPlaceholderText('Search term'), 'documentary');
+    expect(table.queryByText('Wild Coast')).toBeNull();
+  },
+};

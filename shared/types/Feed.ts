@@ -48,6 +48,9 @@ export interface MatchedTorrents {
 
 export interface Item {
   size?: number;
+  sizeLabel?: string;
+  language?: string;
+  tags?: string[];
   category?: string;
   published?: number;
   description?: string;

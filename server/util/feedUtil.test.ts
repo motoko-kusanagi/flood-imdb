@@ -97,6 +97,19 @@ describe('getFeedItemsMatchingRules', () => {
 });
 
 describe('toFeedItem', () => {
+  it('keeps tracker size precision and parses language and tags', () => {
+    const item = toFeedItem(feedItem({size: '13.35 GB', language: 'pl', tags: '1080p, H265,,Drama,1080p'}));
+    expect(item).toMatchObject({
+      size: Math.round(13.35 * 1024 ** 3),
+      sizeLabel: '13.35 GB',
+      language: 'pl',
+      tags: ['1080p', 'H265', 'Drama'],
+    });
+    expect(toFeedItem(feedItem({size: '950 MB'})).size).toBe(950 * 1024 ** 2);
+    expect(toFeedItem(feedItem({size: '1,5 GiB'})).size).toBe(1.5 * 1024 ** 3);
+    expect(toFeedItem(feedItem({size: 'n/a', enclosure: {length: '2048'}})).size).toBe(2048);
+  });
+
   it('extracts tracker statistics without mistaking counts for a file size', () => {
     const item = toFeedItem(
       feedItem({

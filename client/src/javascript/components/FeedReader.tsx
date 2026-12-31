@@ -8,7 +8,7 @@ import FeedStore from '@client/stores/FeedStore';
 import SettingStore from '@client/stores/SettingStore';
 import UIStore from '@client/stores/UIStore';
 import {Button} from '@client/ui';
-import {Chevron} from '@client/ui/icons';
+import {Chevron, Feed as FeedIcon} from '@client/ui/icons';
 import Size from './general/Size';
 
 const columns = {
@@ -57,6 +57,11 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
     };
   }, [feed._id, feed.url, refresh]);
 
+  const expandedView = SettingStore.floodSettings.torrentListViewSize === 'expanded';
+  const displayName = (item: Item) =>
+    expandedView && item.tags?.length && item.description && item.description.length <= 120
+      ? item.description
+      : item.title;
   const visibleColumns = (Object.keys(columns) as Column[]).filter(
     (key) => key === 'title' || items?.some((item) => item[key] != null),
   );
@@ -66,11 +71,13 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
       (item) =>
         item.title.toLowerCase().includes(query) ||
         item.category?.toLowerCase().includes(query) ||
-        item.description?.toLowerCase().includes(query),
+        item.description?.toLowerCase().includes(query) ||
+        item.language?.toLowerCase().includes(query) ||
+        item.tags?.some((tag) => tag.toLowerCase().includes(query)),
     ) ?? [];
   rows.sort((a, b) => {
-    const x = a[sort.key],
-      y = b[sort.key];
+    const x = sort.key === 'title' ? displayName(a) : a[sort.key];
+    const y = sort.key === 'title' ? displayName(b) : b[sort.key];
     if (x == null || y == null) return Number(x == null) - Number(y == null);
     const order =
       typeof x === 'number' && typeof y === 'number'
@@ -87,7 +94,11 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
         <button type="button" onClick={() => FeedStore.selectFeed(null)}>
           ← <Trans id="feeds.back" />
         </button>
-        <strong title={feed.label}>{feed.label}</strong>
+        <div className="rss-source">
+          <FeedIcon />
+          <strong title={feed.label}>{feed.label}</strong>
+          {items && <span className="rss-count">{query ? `${rows.length} / ${items.length}` : items.length}</span>}
+        </div>
         <button type="button" onClick={() => setRefresh(refresh + 1)}>
           <Trans id="feeds.refresh" />
         </button>
@@ -139,6 +150,9 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
                   const {
                     title,
                     urls,
+                    language,
+                    tags,
+                    sizeLabel,
                     category,
                     size,
                     published,
@@ -148,12 +162,14 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
                     seeders,
                     leechers,
                   } = item;
+                  const name = displayName(item);
+                  const quality = tags?.find((tag) => /^(?:720|1080|2160|4320)[pi]$/i.test(tag));
                   const open = expanded === item;
                   const url = urls[0];
                   const checked = selected.includes(url);
                   return (
                     <Fragment key={`${title}-${index}`}>
-                      <tr className={checked ? 'is-selected' : ''}>
+                      <tr className="rss-entry" data-selected={checked} data-open={open}>
                         <td>
                           <div className="rss-name">
                             <button
@@ -173,23 +189,41 @@ const FeedReader: FC<{feed: Feed}> = observer(({feed}) => {
                                   setSelected(checked ? selected.filter((value) => value !== url) : [...selected, url])
                                 }
                               />
-                              <span>{title}</span>
+                              <span className="rss-release">
+                                <span className="rss-primary">
+                                  <span>{name}</span>
+                                  {language && <small className="rss-language">{language}</small>}
+                                  {quality && <small>{quality}</small>}
+                                </span>
+                                {name !== title && <span className="rss-filename">{title}</span>}
+                              </span>
                             </label>
                           </div>
                         </td>
-                        {visibleColumns.includes('size') && <td>{size == null ? '—' : <Size value={size} />}</td>}
-                        {visibleColumns.includes('category') && <td title={category}>{category ?? '—'}</td>}
-                        {visibleColumns.includes('seeders') && <td>{seeders ?? '—'}</td>}
-                        {visibleColumns.includes('leechers') && <td>{leechers ?? '—'}</td>}
+                        {visibleColumns.includes('size') && (
+                          <td className="rss-size">{sizeLabel ?? (size == null ? '—' : <Size value={size} />)}</td>
+                        )}
+                        {visibleColumns.includes('category') && (
+                          <td title={category}>{category ? <span className="rss-category">{category}</span> : '—'}</td>
+                        )}
+                        {visibleColumns.includes('seeders') && <td className="rss-seeds">{seeders ?? '—'}</td>}
+                        {visibleColumns.includes('leechers') && <td className="rss-peers">{leechers ?? '—'}</td>}
                         {visibleColumns.includes('published') && (
-                          <td>{published == null ? '—' : dates.format(published)}</td>
+                          <td className="rss-date">{published == null ? '—' : dates.format(published)}</td>
                         )}
                       </tr>
                       {open && (
                         <tr className="rss-details">
                           <td colSpan={visibleColumns.length}>
                             <strong>{title}</strong>
-                            {description && <p>{description}</p>}
+                            {description && description !== name && <p>{description}</p>}
+                            {!!tags?.length && (
+                              <div className="rss-tags" aria-label={i18n._('feeds.tags')}>
+                                {tags.map((tag) => (
+                                  <span key={tag}>{tag}</span>
+                                ))}
+                              </div>
+                            )}
                             {detailsUrl && (
                               <a href={detailsUrl} target="_blank" rel="noopener noreferrer">
                                 <Trans id="feeds.tracker.page" />
